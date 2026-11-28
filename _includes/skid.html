@@ -1,0 +1,200 @@
+<div id="skid-game" hidden>
+  <style>
+    #skid-game {
+      font: 0.86rem/1.5 var(--mono, monospace);
+      max-width: 40rem;
+      margin: 1.5rem auto;
+    }
+    #skid-game svg {
+      display: block;
+      width: 100%;
+      margin: 0.65rem 0;
+    }
+    #skid-game label,
+    #skid-game .bill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    #skid-game input {
+      width: 100%;
+      margin: 0.25rem 0;
+      height: 2rem;
+      accent-color: var(--accent, #9e3413);
+      cursor: pointer;
+    }
+    #skid-game button {
+      font: inherit;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--accent, #9e3413);
+      border-radius: 0.25rem;
+      cursor: pointer;
+      background: var(--accent, #9e3413);
+      color: var(--paper, #fff);
+    }
+    #skid-game output {
+      font-weight: bold;
+    }
+    #skid-game .bill {
+      margin-top: 0.65rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--rule, #dcd5c5);
+    }
+  </style>
+  <label for="skid-margin">Brake at <output id="skid-marker" for="skid-margin"></output></label>
+  <input type="range" id="skid-margin" min="1" max="160" value="100" dir="rtl">
+  <svg
+    viewBox="0 0 600 327"
+    role="img"
+    aria-label="Three views of the same pier. A dashed line marks where you brake. The front bumper must stop before the water at metre 1,000."
+  >
+    <defs>
+      <pattern id="skid-water" width="78" height="36" patternUnits="userSpaceOnUse">
+        <rect width="78" height="36" fill="#287889"/>
+        <path d="M2 9h21m11 17h30M62 9h7" stroke="#62b7ba" stroke-width="3"/>
+        <path d="M22 17h10m30 14h12" stroke="#174e67" stroke-width="2"/>
+      </pattern>
+      <g id="skid-car" stroke="#192d3b" stroke-width="2.5" stroke-linejoin="round">
+        <path fill="#f6542d" d="M-72 -8v-19l4 -13h35l15 15 14 4 3 13z"/>
+        <path fill="#fee9c4" d="M-69 -35l1 -5h35l5 5z"/>
+        <path fill="#acdfe2" d="M-64 -34h15v10h-17zM-44 -34h10l10 10h-20z"/>
+        <path stroke="#ffc34c" stroke-width="4" d="M-69 -18h56"/>
+        <path stroke="#fff8bf" stroke-width="5" d="M-8 -17h5"/>
+        <circle cx="-56" cy="-8" r="8" fill="#fff4cd" stroke-width="5"/>
+        <circle cx="-17" cy="-8" r="8" fill="#fff4cd" stroke-width="5"/>
+      </g>
+    </defs>
+    <!-- A ferry in the distance, above the three views of the pier. -->
+    <rect width="600" height="327" fill="url(#skid-water)"/>
+    <path d="M0 0h600v57H0z" fill="#f9e2b8"/>
+    <circle cx="387" cy="31" r="21" fill="#ff9b55"/>
+    <path d="M0 17l86 22 35 -9 122 25 44 -9 60 7 126 -27 127 27v14H0z" fill="#78999b"/>
+    <path d="M0 33l146 25 82 -13 34 9 80 6 83 -16 60 12 115 -8v14H0z" fill="#426473"/>
+    <path d="M288 19q6 -4 12 2q4 -7 11 -5m9 12q6 -3 10 2q4 -6 9 -4" fill="none" stroke="#243848" stroke-width="2"/>
+    <path d="M468 30h21V12h11v18h36l11 9v10h20l-13 15h-77z" fill="#fff8dc" stroke="#192d3b" stroke-width="2"/>
+    <path d="M472 48h96l-14 17h-77zM489 12h11v10h-11z" fill="#c94b2b"/>
+    <path d="M478 38h58" stroke="#192d3b" stroke-width="6" stroke-dasharray="8 4"/>
+    <path d="M457 67h108" stroke="#ddf6ee" stroke-width="3"/>
+    <path fill="#283a49" d="M0 71h452v256H0z"/>
+    <path fill="#58717d" d="M0 77h450v244H0z"/>
+    <path d="M0 158h449M0 240h449" stroke="#c2d8d4" stroke-width="2" stroke-dasharray="15 10"/>
+    <path d="M446 76v245" stroke="#ffcf5a" stroke-width="8" stroke-dasharray="9 5"/>
+    <path id="skid-line" d="M0 67v254" stroke="white" stroke-width="3" stroke-dasharray="4 5"/>
+    <g font-size="20" font-weight="bold" fill="#fff">
+      <text x="444" y="65" text-anchor="end" stroke="#243848" stroke-width="4" paint-order="stroke">1,000</text>
+      <g class="trip">
+        <text x="13" y="-26"></text>
+        <text x="13" y="0" font-size="16"></text>
+        <path class="walk" stroke="#ffeea2" stroke-width="5" stroke-dasharray="5 4"/>
+        <use class="car" href="#skid-car"/>
+        <path class="splash" d="M445 5l-7 -14 17 6 -1 -20 12 14 13 -15 -3 17 13 -5 -10 17Z" fill="#dcfaff"/>
+        <text class="result" x="586" y="-13" text-anchor="end" stroke="#14495b" stroke-width="4" paint-order="stroke"></text>
+      </g>
+    </g>
+  </svg>
+  <div class="bill">
+    <button type="button">Drive</button>
+    <output id="skid-score" for="skid-margin"></output>
+  </div>
+  <script type="module">
+    const game = document.querySelector('#skid-game');
+    const brake = game.querySelector('input');
+    const drive = game.querySelector('button');
+    const edge = 1000;
+    const tow = 500;
+    const startLine = 140; // front bumpers just clear the lane labels
+    const pierEnd = 450;
+    const scale = 1.5; // SVG units per metre near the end of the pier
+    const readyTime = 300; // milliseconds at the starting line
+    const speed = 0.16; // metres per millisecond of animation
+    const trips = [
+      { count: 7, skid: 30 },
+      { count: 2, skid: 70 },
+      { count: 1, skid: 130 },
+    ];
+
+    // Draw one lane for each stopping distance.
+    const template = game.querySelector('.trip');
+    const firstLane = 137;
+    const laneHeight = 82;
+    for (const [index, trip] of trips.entries()) {
+      const lane = template.cloneNode(true);
+      lane.setAttribute('transform', `translate(0 ${firstLane + index * laneHeight})`);
+      const [count, distance] = lane.querySelectorAll('text');
+      count.textContent = `${trip.count}\u00d7`;
+      distance.textContent = `${trip.skid}m`;
+      template.before(lane);
+      trip.lane = lane;
+    }
+    template.remove();
+
+    // All cars approach the brake marker together, then decelerate independently.
+    function draw(elapsed = Infinity) {
+      const margin = Number(brake.value);
+      const marker = pierEnd - margin * scale;
+      const approach = (marker - startLine) / scale;
+      const distance = Math.max(0, elapsed - readyTime) * speed - approach;
+      game.querySelector('#skid-line').setAttribute('transform', `translate(${marker})`);
+
+      let moving = false;
+      for (const { lane, skid } of trips) {
+        const remaining = Math.max(0, 1 - distance / (2 * skid));
+        const travel = distance < 0 ? distance : skid * (1 - remaining ** 2);
+        const x = Math.min(pierEnd, marker + travel * scale);
+        const wet = travel >= margin;
+        moving ||= !wet && remaining > 0;
+        const tilt = wet ? ' rotate(28 -17 -8)' : '';
+        lane.querySelector('.car').setAttribute('transform', `translate(${x})${tilt}`);
+        lane.querySelector('.splash').style.display = wet ? '' : 'none';
+        const walking = !wet && remaining === 0;
+        lane.querySelector('.walk').setAttribute('d', walking ? `M${x} 0H${pierEnd}` : '');
+        lane.querySelector('.result').textContent = wet ? 'Tow' : walking ? `${margin - skid} m` : '';
+      }
+      return moving;
+    }
+
+    // Charge one point per metre walked, or one flat fee per tow.
+    let frame;
+    function update() {
+      cancelAnimationFrame(frame);
+      const margin = Number(brake.value);
+      let tows = 0;
+      let walk = 0;
+      for (const { count, skid } of trips) {
+        if (skid >= margin) {
+          tows += count;
+          continue;
+        }
+        walk += count * (margin - skid);
+      }
+      brake.setAttribute('aria-valuetext', `${margin} metres early`);
+      game.querySelector('#skid-marker').textContent = `${edge - margin} m (${margin} m early)`;
+      game.querySelector('#skid-score').textContent =
+        `${tows} tow${tows === 1 ? '' : 's'} \u00b7 ${walk + tows * tow} points`;
+      draw();
+    }
+
+    // Reset the cars immediately, even when restarting mid-drive.
+    drive.onclick = () => {
+      cancelAnimationFrame(frame);
+      const start = performance.now();
+      function tick(now) {
+        if (draw(now - start)) {
+          frame = requestAnimationFrame(tick);
+        }
+      }
+      tick(start);
+    };
+
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    motion.onchange = () => {
+      drive.hidden = motion.matches;
+      update();
+    };
+    brake.oninput = update;
+    motion.onchange();
+    game.hidden = false;
+  </script>
+</div>
