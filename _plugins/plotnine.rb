@@ -6,6 +6,7 @@ require "open3"
 require "set"
 require "tmpdir"
 
+require_relative "svg_ids"
 require_relative "work_pool"
 
 # Renders ```plotnine fenced blocks with Python and plotnine, at build time.
@@ -81,6 +82,17 @@ module Plotnine
   # structural element is drawn in it and every occurrence is rewritten.
   INK_SENTINEL = "#010203"
 
+  # The salt matplotlib mixes into the ids of an SVG's clip paths and
+  # markers. The value carries no meaning; the harness explains why one is
+  # set at all.
+  HASH_SALT = "fzakaria.com"
+
+  # What the ids of a chart are prefixed with on read: this letter, because
+  # an id may not begin with a digit, and then the first characters of the
+  # chart's cache key.
+  ID_PREFIX_LETTER = "p"
+  ID_PREFIX_KEY_LENGTH = 8
+
   # The figure a fence gets when it does not ask for one, in inches. Wide
   # enough to fill the column and short enough that a chart does not push the
   # prose off the screen; a fence that wants another shape assigns
@@ -107,6 +119,16 @@ module Plotnine
     # and no screen reader can reach. That trade is only worth taking because
     # the family registered below is the one the page actually serves.
     matplotlib.rcParams["svg.fonttype"] = "none"
+
+    # matplotlib names every clip path and marker with a hash of the element
+    # and a salt, and with no salt set it picks a random one per process. The
+    # same chart then came out with different ids on every build, so two
+    # builds of one revision differed, and so did the name figures.rb gives
+    # the standalone copy, which is a hash of the SVG. A fixed salt makes the
+    # ids a function of the chart alone. Two charts with the same clip path
+    # or marker then share an id, which the renderer undoes on read by giving
+    # the ids of every chart a prefix; see svg_ids.rb.
+    matplotlib.rcParams["svg.hashsalt"] = "#{HASH_SALT}"
 
     from matplotlib import font_manager
 
@@ -190,9 +212,15 @@ module Plotnine
     # a monospaced face made visible on three existing charts, since the same
     # strings are wider in it. width/height stay the shape the fence asked
     # for; this only stops the edges from cropping text.
+    #
+    # matplotlib writes the time of the drawing into the metadata of the SVG
+    # unless SOURCE_DATE_EPOCH is set. A Nix build sets that variable and a
+    # plain `jekyll build` does not, so the same chart came out different on
+    # every run there. A date of None leaves the element out everywhere.
     plot.save(out_path, format="svg", verbose=False,
               width=width, height=height, dpi=96,
-              facecolor="none", edgecolor="none", bbox_inches="tight")
+              facecolor="none", edgecolor="none", bbox_inches="tight",
+              metadata={"Date": None})
   PYTHON
 
   # Kramdown emits one of two shapes depending on whether a highlighter is on.
@@ -382,11 +410,23 @@ module Plotnine
 
       key = cache_key(source)
       svg = cached(key) { draw(source, document) }
-      body = fallback_font(strip_prologue(svg))
+      body = namespace_ids(theme(fallback_font(strip_prologue(svg))), key)
 
       # The link to a standalone copy is added afterwards by figures.rb, which
       # does the same for every inline <svg> figure whatever drew it.
-      %(<figure #{figure_attributes(attrs)}>#{theme(body)}</figure>)
+      %(<figure #{figure_attributes(attrs)}>#{body}</figure>)
+    end
+
+    # matplotlib names the groups of every chart by counting -- axes_1,
+    # text_3 -- and names a clip path or a marker by a hash of its content,
+    # so two charts on one page repeat ids; svg_ids.rb has the whole reason
+    # and does the renaming.
+    #
+    # The prefix comes from the cache key, so a chart keeps its ids when
+    # another one is inserted above it in the post. The renaming is done on
+    # read and not in the cached file, like the theming.
+    def namespace_ids(svg, key)
+      SvgIds.namespace(svg, "#{ID_PREFIX_LETTER}#{key[0, ID_PREFIX_KEY_LENGTH]}")
     end
 
     # The font is in the key because it decides both the metrics every label

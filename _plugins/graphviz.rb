@@ -5,6 +5,8 @@ require "digest"
 require "fileutils"
 require "open3"
 
+require_relative "svg_ids"
+
 # Renders ```graphviz fenced blocks with Graphviz, at build time.
 #
 # The alternative is what this site did before: keep the source in
@@ -412,31 +414,15 @@ module Graphviz
       end
     end
 
-    # Ids Graphviz defines, and the two ways it refers back to one: url(#x)
-    # for a gradient fill, href for a link into the same document.
-    ID = /\bid="([^"]+)"/.freeze
-
     # Graphviz numbers from scratch in every file it writes -- graph0, node1,
     # edge1 -- which is fine for a file and wrong the moment two diagrams share
-    # a page. Duplicate ids are invalid HTML, and #node1 in a stylesheet then
-    # means whichever diagram the browser reached first.
-    #
-    # Only ids this SVG actually defines are rewritten. An author's
-    # URL="#section" on a node is a link to the page around the diagram and has
-    # to keep pointing there.
+    # a page; svg_ids.rb has the whole reason and does the renaming.
     #
     # The prefix comes from the cache key rather than a running counter, so a
     # diagram keeps its ids when another one is inserted above it in the post.
     # It is prefixed with a letter because an id may not begin with a digit.
     def namespace_ids(svg, key)
-      prefix = "g#{key[0, 8]}"
-
-      svg.scan(ID).flatten.uniq.reduce(svg) do |markup, id|
-        markup
-          .gsub(%(id="#{id}"), %(id="#{prefix}-#{id}"))
-          .gsub("url(##{id})", "url(##{prefix}-#{id})")
-          .gsub(%(href="##{id}"), %(href="##{prefix}-#{id}"))
-      end
+      SvgIds.namespace(svg, "g#{key[0, 8]}")
     end
 
     # An inline <svg> carrying only a viewBox has no height for `height: auto`

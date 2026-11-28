@@ -197,6 +197,38 @@ class PlotnineDrawTest < Minitest::Test
     assert_empty sources(drawn)
   end
 
+  # What the replaced `draw` returns in the test of ids: a clip path, a marker
+  # and a group, each with an id, and a reference to the first two. matplotlib
+  # names the group by counting and the other two by hashing their content,
+  # so two charts repeat all three ids.
+  SVG_WITH_IDS = <<~SVG
+    <svg xmlns="http://www.w3.org/2000/svg">
+      <clipPath id="p0123456789"><rect/></clipPath>
+      <path id="m9876543210"/>
+      <g id="axes_1" clip-path="url(#p0123456789)"><use xlink:href="#m9876543210"/></g>
+    </svg>
+  SVG
+
+  # Two charts on one page define no id twice, and every reference still
+  # finds an id of its own chart. Checked by rendering a page of two charts
+  # whose drawings carry the same ids, then reading the ids and the
+  # references out of the page.
+  def test_two_charts_on_a_page_share_no_id
+    post = page("post.md", LINE_CHART, POINT_CHART)
+    renderer, = renderer([post])
+    renderer.define_singleton_method(:draw) { |_source, _document| SVG_WITH_IDS }
+
+    renderer.process
+
+    ids = post.output.scan(/\bid="([^"]+)"/).flatten
+    references = post.output.scan(/url\(#([^)]+)\)|href="#([^"]+)"/).flatten.compact
+
+    assert_equal ids.uniq, ids
+    assert_equal ids.size, SVG_WITH_IDS.scan(/\bid="/).size * 2
+    assert_empty references - ids
+    assert_equal references.uniq, references
+  end
+
   # The charts are drawn before any page is rewritten, which is what lets
   # them be drawn at the same time. Checked by a `draw` that reads the pages
   # and records whether any of them already carries a figure.
@@ -214,3 +246,56 @@ class PlotnineDrawTest < Minitest::Test
     assert_equal [false, false], Array.new(rewritten.size) { rewritten.pop }
   end
 end
+
+# Tests that _plugins/plotnine.rb draws the same chart to the same bytes every
+# time, which is what keeps two builds of one revision identical.
+#
+# Unlike the tests above, this one starts Python: the renderer's real `draw`
+# runs the harness over a small fence, so it needs the interpreter of
+# `nix develop` and takes a second or two.
+class PlotnineReproducibleTest < Minitest::Test
+  # The only part of a Jekyll site that `draw` reads.
+  Site = Struct.new(:source)
+
+  # The part of a page that `draw` reads, for the message of a failed chart.
+  Page = Struct.new(:relative_path)
+
+  # A chart with points and a clipped panel. matplotlib gives the marker and
+  # the clip path each an id, and those ids are what used to differ.
+  FENCE = <<~PYTHON
+    import pandas as pd
+    from plotnine import *
+
+    df = pd.DataFrame({"n": [1, 2, 3], "seconds": [1.0, 1.9, 3.2]})
+    plot = ggplot(df, aes("n", "seconds")) + geom_point()
+  PYTHON
+
+  # The variable that pins the date matplotlib writes into an SVG. A Nix
+  # build and `nix develop` both set the variable, and `jekyll build` in any
+  # other shell does not.
+  SOURCE_DATE_ENV = "SOURCE_DATE_EPOCH"
+
+  def setup
+    @previous_source_date = ENV.fetch(SOURCE_DATE_ENV, nil)
+    ENV.delete(SOURCE_DATE_ENV)
+  end
+
+  def teardown
+    ENV[SOURCE_DATE_ENV] = @previous_source_date
+  end
+
+  # Two drawings of one fence are byte for byte the same, in a shell that
+  # pins no date as well. Checked by calling `draw` twice with
+  # SOURCE_DATE_EPOCH unset, each call starting its own Python, and comparing
+  # the SVG.
+  def test_a_chart_is_drawn_to_the_same_bytes_twice
+    renderer = Plotnine::Renderer.new(Site.new(Dir.pwd))
+    page = Page.new("post.md")
+
+    first = renderer.send(:draw, FENCE, page)
+    second = renderer.send(:draw, FENCE, page)
+
+    assert_equal first, second
+  end
+end
+
