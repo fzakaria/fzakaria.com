@@ -3,7 +3,10 @@
 require "digest"
 require "fileutils"
 require "open3"
+require "set"
 require "tmpdir"
+
+require_relative "work_pool"
 
 # Renders ```plotnine fenced blocks with Python and plotnine, at build time.
 #
@@ -50,6 +53,12 @@ require "tmpdir"
 # What is cached is the harness's own output; the theming rewrite is applied on
 # read, so changing how figures are themed costs nothing and invalidates
 # nothing.
+#
+# The charts the cache does not hold are drawn several at a time, before any
+# page is rewritten. The Nix build has no cache to start from, and its 44
+# charts took 49 seconds one after another. Every chart is its own Python
+# process reading its own files, so nothing but the cache directory is shared
+# between two of them.
 module Plotnine
   CACHE_DIR = ".plotnine-cache"
 
@@ -249,11 +258,16 @@ module Plotnine
     def process
       @rendered = 0
       @reused = 0
+      @drawn = Set.new
 
-      documents.each do |document|
-        next unless document.output.respond_to?(:gsub)
-        next unless document.output.include?("language-#{LANGUAGE}")
+      charted = documents.select do |document|
+        document.output.respond_to?(:gsub) &&
+          document.output.include?("language-#{LANGUAGE}")
+      end
 
+      draw_missing(charted)
+
+      charted.each do |document|
         FENCES.each do |fence|
           document.output = document.output.gsub(fence) do
             match = Regexp.last_match
@@ -266,6 +280,43 @@ module Plotnine
     end
 
     private
+
+    # Draws every chart of the given documents that the cache does not hold,
+    # on WorkPool's threads, and stores each in the cache. `render` then
+    # finds every chart it asks for already there.
+    #
+    # The keys are worked out on this thread, before the pool starts.
+    # `cache_key` asks Python for the plotnine version on first use and keeps
+    # the answer, and that must have happened once before several threads
+    # need the value.
+    def draw_missing(documents)
+      missing = {}
+
+      documents.each do |document|
+        FENCES.each do |fence|
+          document.output.scan(fence) do
+            source = plain_text(Regexp.last_match[:code])
+            key = cache_key(source)
+            next if missing.key?(key) || File.exist?(cache_path(key))
+
+            missing[key] = [source, document]
+          end
+        end
+      end
+
+      return if missing.empty?
+
+      # Resolved here for the same reason as the keys: the block below reads
+      # the interpreter and the cache directory from every thread.
+      require_python
+      FileUtils.mkdir_p(cache_root)
+
+      WorkPool.each(missing.to_a) do |key, (source, document)|
+        File.write(cache_path(key), draw(source, document), encoding: Encoding::UTF_8)
+      end
+
+      @drawn.merge(missing.keys)
+    end
 
     def report
       total = @rendered + @reused
@@ -365,10 +416,22 @@ module Plotnine
       ).first.strip
     end
 
+    # The cached chart for a key, drawn by the block if the cache has none.
+    #
+    # `draw_missing` has normally filled the cache by the time a fence gets
+    # here, so the block is a fallback and the count is what is left to do:
+    # the first fence to read a chart drawn in this build counts the chart as
+    # rendered, and any later fence with the same chart, such as the copy of
+    # a post in feed.xml, counts it as cached.
     def cached(key)
-      path = File.join(cache_root, "#{key}.svg")
+      path = cache_path(key)
       if File.exist?(path)
-        @reused += 1
+        if @drawn.delete?(key)
+          @rendered += 1
+        else
+          @reused += 1
+        end
+
         return File.read(path, encoding: Encoding::UTF_8)
       end
 
@@ -377,6 +440,10 @@ module Plotnine
       FileUtils.mkdir_p(cache_root)
       File.write(path, svg, encoding: Encoding::UTF_8)
       svg
+    end
+
+    def cache_path(key)
+      File.join(cache_root, "#{key}.svg")
     end
 
     def cache_root

@@ -3,6 +3,8 @@
 require "open3"
 require "fileutils"
 
+require_relative "work_pool"
+
 # Image handling, done once at build time so the browser does no work and the
 # author does no resizing.
 #
@@ -254,7 +256,16 @@ module Images
         return
       end
 
-      wanted.each { |plan| generate(plan) }
+      # Resolved before the pool starts, because `generate` reads the cache
+      # directory from every thread.
+      cache_root
+
+      # Several images at a time: `generate` is one `magick` after another,
+      # each plan writes only its own files and its own entry in @plans, and
+      # a cold build has about 650 of those calls to get through. The rungs
+      # of one image stay in order, since the WebP tier of a width is
+      # measured against the resized file of the same width.
+      WorkPool.each(wanted) { |plan| generate(plan) }
     end
 
     # Wider than it can ever be displayed at, so a down-scaled derivative in

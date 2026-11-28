@@ -107,3 +107,110 @@ class PlotnineCacheKeyTest < Minitest::Test
     assert_equal [File.join(@root, DATA_FILE)], Plotnine.data_files(source, @root)
   end
 end
+
+# Tests for how _plugins/plotnine.rb draws the charts of a whole site: every
+# chart that is not in .plotnine-cache is drawn once, before any page is
+# rewritten.
+#
+# Each test builds a temporary site out of plain structs whose pages carry
+# plotnine fences in the plain shape kramdown emits, and runs the renderer
+# over them. Python is not started: the renderer's `draw` is replaced with a
+# method that records the source it was given and returns a small SVG.
+class PlotnineDrawTest < Minitest::Test
+  # The parts of a Jekyll site and of a page that the renderer reads.
+  Site = Struct.new(:source, :pages, :documents)
+  Page = Struct.new(:output, :output_ext, :relative_path)
+
+  # Stands in for the plotnine and Python versions, as in the test above.
+  PINNED_VERSION = "0.0.0 test"
+
+  # What the replaced `draw` returns for every chart.
+  DRAWN_SVG = %(<svg xmlns="http://www.w3.org/2000/svg"><text>chart</text></svg>)
+
+  # Two charts with different sources.
+  LINE_CHART = "plot = ggplot(df) + geom_line()"
+  POINT_CHART = "plot = ggplot(df) + geom_point()"
+
+  def setup
+    @root = Dir.mktmpdir("plotnine-test")
+  end
+
+  def teardown
+    FileUtils.remove_entry(@root)
+  end
+
+  # A page whose HTML is one plain fence per source.
+  def page(name, *sources)
+    fences = sources.map do |source|
+      %(<pre><code class="language-plotnine">#{source}\n</code></pre>)
+    end
+
+    Page.new(fences.join("\n"), ".html", name)
+  end
+
+  # A renderer over the pages that records each source `draw` is asked for in
+  # the returned queue, and never starts Python.
+  def renderer(pages)
+    drawn = Queue.new
+    renderer = Plotnine::Renderer.new(Site.new(@root, pages, []))
+    renderer.define_singleton_method(:version) { PINNED_VERSION }
+    renderer.define_singleton_method(:require_python) { nil }
+    renderer.define_singleton_method(:draw) do |source, _document|
+      drawn << source
+      DRAWN_SVG
+    end
+
+    [renderer, drawn]
+  end
+
+  # The sources a renderer drew, sorted.
+  def sources(drawn)
+    Array.new(drawn.size) { drawn.pop }.sort
+  end
+
+  # A chart that two pages share is drawn once, and every fence becomes a
+  # figure. Checked by rendering a post and a feed that repeat one chart
+  # beside a second chart, and comparing the drawn sources and the output.
+  def test_each_distinct_chart_is_drawn_once
+    post = page("post.md", LINE_CHART, POINT_CHART)
+    feed = page("feed.html", LINE_CHART)
+    renderer, drawn = renderer([post, feed])
+
+    renderer.process
+
+    assert_equal ["#{LINE_CHART}\n", "#{POINT_CHART}\n"], sources(drawn)
+    assert_equal 2, post.output.scan('<figure class="plotnine">').size
+    assert_equal 1, feed.output.scan('<figure class="plotnine">').size
+    refute_includes post.output, "language-plotnine"
+  end
+
+  # A chart already in the cache is not drawn again. Checked by rendering the
+  # same page with two renderers in turn and asserting the second drew
+  # nothing.
+  def test_a_cached_chart_is_not_drawn
+    first, = renderer([page("post.md", LINE_CHART)])
+    first.process
+
+    second, drawn = renderer([page("post.md", LINE_CHART)])
+    second.process
+
+    assert_empty sources(drawn)
+  end
+
+  # The charts are drawn before any page is rewritten, which is what lets
+  # them be drawn at the same time. Checked by a `draw` that reads the pages
+  # and records whether any of them already carries a figure.
+  def test_charts_are_drawn_before_pages_are_rewritten
+    pages = [page("a.md", LINE_CHART), page("b.md", POINT_CHART)]
+    renderer, = renderer(pages)
+    rewritten = Queue.new
+    renderer.define_singleton_method(:draw) do |_source, _document|
+      rewritten << pages.any? { |page| page.output.include?("<figure") }
+      DRAWN_SVG
+    end
+
+    renderer.process
+
+    assert_equal [false, false], Array.new(rewritten.size) { rewritten.pop }
+  end
+end
