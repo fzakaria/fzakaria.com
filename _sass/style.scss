@@ -1093,6 +1093,10 @@ figure > a.figure-full {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
+
+  > svg {
+    user-select: text;
+  }
 }
 
 // A Graphviz figure is inline <svg> rather than an <img>, so none of the rules
