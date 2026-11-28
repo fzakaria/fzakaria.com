@@ -86,8 +86,20 @@ in
         cp ${readershipJson} _data/readership.json
       '';
 
+    # Jekyll's `site.time` is the wall clock unless the configuration names a
+    # time, and jekyll-feed writes `site.time` into the <updated> of feed.xml.
+    # Two builds of one revision then differed in that one line, and every
+    # deploy handed feed readers a changed feed with the same posts in it.
+    # A second configuration file sets the time to the flake's last-modified
+    # time, for the reason postPatch gives: one date per revision. Jekyll
+    # also hides posts dated after `site.time`, which `future: true` in
+    # _config.yml turns off.
     buildPhase = ''
-      jekyll build
+      printf 'time: %s\n' \
+        "$(date --utc --date=@${toString self.lastModified} --iso-8601=seconds)" \
+        > "$NIX_BUILD_TOP/build-time.yml"
+
+      jekyll build --config "_config.yml,$NIX_BUILD_TOP/build-time.yml"
     '';
     installPhase = ''
       mkdir -p $out

@@ -35,6 +35,11 @@ permalink: /:categories/:year/:month/:day/:title
 # the switch to GitHub actions made it switch to UTC that changed
 # some post dates
 timezone: America/Los_Angeles
+# Publish every post in _posts, whatever its date. Jekyll otherwise hides a
+# post dated later than the time of the build, and nix/site.nix sets that
+# time to the last commit: a post committed in the morning and dated that
+# afternoon would be left out. Unfinished posts live in _drafts.
+future: true
 # Exclude from processing.
 # The following items will not be processed, by default. Create a custom list
 # to override the default setting.
