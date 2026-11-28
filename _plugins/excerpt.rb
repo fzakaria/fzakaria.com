@@ -23,10 +23,17 @@ module Jekyll
     # Everything else is unwrapped rather than deleted, so its text survives.
     TAG = /<\/?\s*([a-z0-9]+)(?:\s[^>]*)?>/i
 
+    # An HTML comment, which may span lines. A comment is invisible, so the
+    # truncation would not count its text, but a draft's notes can run longer
+    # than the teaser and be cut before the closing `-->`. The browser then
+    # reads everything after the card as comment text and the index goes blank.
+    COMMENT = /<!--.*?-->/m
+
     def excerpt_html(input, max_chars = 240)
       return "" if input.nil?
 
       html = input.to_s
+      html = html.gsub(COMMENT, " ")
       html = drop_whole_elements(html)
       html = unwrap_foreign_tags(html)
       html = html.gsub(/\s+/, " ").strip
