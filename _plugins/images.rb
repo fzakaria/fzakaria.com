@@ -60,6 +60,10 @@ module Images
 
   RESIZABLE = %w[.png .jpg .jpeg .webp].freeze
 
+  # The extension of the WebP tier, as a source image carries it and as the
+  # derivatives of the tier are named.
+  WEBP_EXT = ".webp"
+
   # Down-scaling a flat diagram re-encodes it as truecolour and the file often
   # comes out *larger* than the original. Re-quantising to a 256-colour palette
   # undoes that — typically a 60-70% saving — but it would visibly band a
@@ -393,7 +397,7 @@ module Images
     def generate_webp(rung, baseline)
       plan = rung[:plan]
       width = rung[:width]
-      name = derivative_name(plan[:rel], width).sub(/\.\w+\z/, ".webp")
+      name = webp_name(plan[:rel], width)
       target = File.join(cache_root, name)
 
       unless fresh?(target, plan[:source])
@@ -420,7 +424,7 @@ module Images
     # below the resolution the plain <img> fallback could have given it. An
     # image that is a WebP already has none.
     def webp_widths(plan)
-      return [] if plan[:ext] == ".webp"
+      return [] if plan[:ext] == WEBP_EXT
 
       ladder = widths_for(plan)
       list = ladder.select { |width| width <= plan[:width] }
@@ -444,6 +448,14 @@ module Images
       ext = File.extname(rel)
       name = "#{base}-#{width}w#{ext}"
       dir == "." ? name : File.join(dir, name)
+    end
+
+    # The WebP of an image keeps the extension of the image in its name:
+    # plot-702w.png.webp. With the extension replaced, plot.png and plot.jpg
+    # both became plot-702w.webp, and two workers encoded different pictures
+    # into that one file at the same time.
+    def webp_name(rel, width)
+      "#{derivative_name(rel, width)}#{WEBP_EXT}"
     end
 
     def fresh?(target, source)

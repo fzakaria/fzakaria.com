@@ -126,6 +126,15 @@ class ImagesDerivativesTest < Minitest::Test
   SMALL_NAME = "small.png"
   SMALL_GEOMETRY = "800x100"
 
+  # Two source images with the same name in different formats, as a post
+  # that keeps a screenshot beside a photograph of the same thing has. Both
+  # are wider than the top of the ladder, and they differ in height so that a
+  # WebP can be told apart by its shape.
+  TWIN_PNG = "plot.png"
+  TWIN_JPEG = "plot.jpg"
+  TWIN_PNG_GEOMETRY = "2000x300"
+  TWIN_JPEG_GEOMETRY = "2000x600"
+
   # The pool size the tests ask for, so that two widths can run at once on
   # any machine.
   WORKERS = "2"
@@ -167,10 +176,22 @@ class ImagesDerivativesTest < Minitest::Test
     page
   end
 
-  # The path of a derivative in the cache, by width and extension.
-  def derivative(width, ext)
+  # The path of a derivative in the cache, by width and extension, for the
+  # wide source image unless another is named.
+  def derivative(width, ext, name = SOURCE_NAME)
     File.join(@root, Images::CACHE_DIR, Images::DERIVED_DIR,
-              "#{File.basename(SOURCE_NAME, ".*")}-#{width}w#{ext}")
+              "#{File.basename(name, ".*")}-#{width}w#{ext}")
+  end
+
+  # The path in the cache of the WebP made from the named image at a width.
+  def webp_of(name, width)
+    derivative(width, "#{File.extname(name)}.webp", name)
+  end
+
+  # The height of an image file divided into its width, rounded down.
+  def shape(path)
+    width, height = Images::Dimensions.of(path)
+    width / height
   end
 
   # Every width of the ladder gets a PNG and a WebP, and the page lists the
@@ -181,11 +202,31 @@ class ImagesDerivativesTest < Minitest::Test
 
     LADDER.each do |width|
       assert_path_exists derivative(width, ".png")
-      assert_path_exists derivative(width, ".webp")
+      assert_path_exists webp_of(SOURCE_NAME, width)
     end
 
     srcset = page.output[/<img [^>]*srcset="([^"]*)"/, 1]
     assert_equal LADDER, srcset.scan(/-(\d+)w\.png /).flatten.map(&:to_i)
+  end
+
+  # Two images that differ only in their extension each get a WebP of their
+  # own at every width, and neither is written over the other. Checked by
+  # running the plugin over a PNG and a JPEG with one name and different
+  # shapes, then comparing the shape of each WebP with the shape of the image
+  # it is named after.
+  def test_images_that_share_a_name_get_separate_webps
+    draw(TWIN_PNG, TWIN_PNG_GEOMETRY)
+    draw(TWIN_JPEG, TWIN_JPEG_GEOMETRY)
+    originals = File.join(@root, "assets", "images")
+
+    process(TWIN_PNG, TWIN_JPEG)
+
+    [TWIN_PNG, TWIN_JPEG].each do |name|
+      LADDER.each do |width|
+        assert_path_exists webp_of(name, width)
+        assert_equal shape(File.join(originals, name)), shape(webp_of(name, width))
+      end
+    end
   end
 
   # The two widths of one image are built at the same time, so that one very
