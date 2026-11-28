@@ -204,8 +204,41 @@ module Plotnine
 
   FENCES = [ROUGE_FENCE, PLAIN_FENCE].freeze
 
+  # A string literal of a fence, on one line: what a fence hands to
+  # pd.read_csv or open when it reads a file.
+  STRING_LITERAL = /(?<quote>["'])(?<text>[^"'\n]+)\k<quote>/
+
   def self.process(site)
     Renderer.new(site).process
+  end
+
+  # The files of the site that a fence names in a string literal, such as the
+  # "_data/runs.csv" it reads its numbers from, as sorted absolute paths.
+  #
+  # Found by reading the source rather than by watching what Python opens:
+  # the cache key has to be known before anything runs, since a cached chart
+  # means Python does not run at all. A string that names no file of the
+  # site, such as a column name or a path outside the site, is left out.
+  def self.data_files(source, root)
+    inside = File.join(File.expand_path(root), "")
+
+    source.scan(STRING_LITERAL)
+          .map { |_quote, text| File.absolute_path(text, root) }
+          .select { |path| path.start_with?(inside) && File.file?(path) }
+          .uniq
+          .sort
+  end
+
+  # One digest over the contents of every data file a fence names. A fence
+  # that names no file gets the digest of nothing, the same every time.
+  def self.data_digest(source, root)
+    digest = Digest::SHA256.new
+
+    data_files(source, root).each do |path|
+      digest << path << "\0" << Digest::SHA256.file(path).hexdigest << "\0"
+    end
+
+    digest.hexdigest
   end
 
   class Renderer
@@ -308,9 +341,15 @@ module Plotnine
     # The font is in the key because it decides both the metrics every label
     # was positioned with and the family the SVG names: swapping it redraws
     # every chart, and a cached figure from the old one would be wrong.
+    #
+    # The data files a fence reads are in the key because the numbers of most
+    # charts live in _data and not in the fence: without them, a chart whose
+    # CSV changed is read from the cache and shows what the data used to say.
     def cache_key(source)
+      data = Plotnine.data_digest(source, @site.source)
+
       Digest::SHA256.hexdigest(
-        "#{version}\0#{INK_SENTINEL}\0#{font_file}\0#{HARNESS}\0#{source}"
+        "#{version}\0#{INK_SENTINEL}\0#{font_file}\0#{HARNESS}\0#{source}\0#{data}"
       )
     end
 
