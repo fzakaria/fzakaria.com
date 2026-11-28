@@ -1,7 +1,7 @@
 ---
 layout: post
 title: 'QEMU is wasting your time'
-date: 2026-12-12 10:00 -0800
+date: 2026-12-11 10:00 -0800
 excerpt_separator: <!--more-->
 ---
 
