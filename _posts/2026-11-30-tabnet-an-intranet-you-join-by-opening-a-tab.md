@@ -85,7 +85,7 @@ and can communicate with other tabs.
 </video>
 
 
-The design is fairly simple and not perhaps not overwhelmingly novel but I have not seen it used in this way before.
+The design is fairly simple and perhaps not overwhelmingly novel but I have not seen it used in this way before.
 
 I am running a small [Headscale](https://headscale.net) instance on [exe.dev](https://exe.dev) to manage the [Wireguard](https://www.wireguard.com) network: hand-out keys to the tabs as they join.
 
