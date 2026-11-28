@@ -96,6 +96,9 @@ module Images
       @plans = {}
       @warnings = []
       @layout = read_layout(site)
+      # Set per call and not memoised on first use: the cache belongs to the
+      # site being processed, and every thread of the pool reads the path.
+      @cache_root = File.join(site.source, CACHE_DIR, DERIVED_DIR)
 
       documents(site).each { |doc| scan(doc.output) }
       build_derivatives
@@ -257,16 +260,57 @@ module Images
         return
       end
 
-      # Resolved before the pool starts, because `generate` reads the cache
-      # directory from every thread.
-      cache_root
+      # Several rungs at a time: `generate` is one `magick` after another,
+      # and a cold build has about 650 of those calls to get through. The
+      # unit of work is one width of one image, not one image, because the
+      # widths of an image share nothing: the WebP of a width is measured
+      # against the resized file of that same width and no other. Taken an
+      # image at a time, a single 3378px PNG held one worker for 11.6 of the
+      # 13 seconds the whole pool needed.
+      #
+      # A rung writes only its own files and its own entry, and the plans
+      # are filled in afterwards on this thread.
+      ladders = wanted.map { |plan| [plan, rungs_for(plan)] }
+      WorkPool.each(largest_first(ladders.flat_map(&:last))) { |rung| generate(rung) }
+      ladders.each { |plan, rungs| collect(plan, rungs) }
+    end
 
-      # Several images at a time: `generate` is one `magick` after another,
-      # each plan writes only its own files and its own entry in @plans, and
-      # a cold build has about 650 of those calls to get through. The rungs
-      # of one image stay in order, since the WebP tier of a width is
-      # measured against the resized file of the same width.
-      WorkPool.each(wanted) { |plan| generate(plan) }
+    # The rungs in the order the pool should start them: the image with the
+    # most pixels first, and the widest rung of an image before its narrower
+    # ones.
+    #
+    # The pool cannot finish before its slowest rung does, and how long a
+    # rung takes follows the pixels read and written. In page order that
+    # rung started whenever its post came up, about three seconds in;
+    # started first, the wait for it overlaps with all the other work.
+    def largest_first(rungs)
+      rungs.sort_by do |rung|
+        plan = rung[:plan]
+        [-(plan[:width] * plan[:height]), -rung[:width]]
+      end
+    end
+
+    # One entry per width an image is generated at, narrowest first: the
+    # widths of the same-format ladder together with those of the WebP tier.
+    # `generate` fills in `derivative` and `webp` with what was worth
+    # serving at that width, and leaves nil what was not.
+    def rungs_for(plan)
+      (resize_widths(plan) | webp_widths(plan)).sort.map do |width|
+        { plan: plan, width: width, derivative: nil, webp: nil }
+      end
+    end
+
+    # Moves what the rungs of an image produced onto its plan, which is what
+    # `rewrite` reads.
+    def collect(plan, rungs)
+      plan[:derivatives] = rungs.filter_map { |rung| rung[:derivative] }
+
+      # All or nothing. A partial ladder is worse than none: <source> wins over
+      # the <img> whenever the browser understands WebP, so if the small rung
+      # were missing a phone would be handed the large one instead of the
+      # correctly-sized PNG it would otherwise have picked.
+      webp = rungs.filter_map { |rung| rung[:webp] }
+      plan[:webp] = webp if webp.size == webp_widths(plan).size
     end
 
     # A raster format ImageMagick can re-encode, and a single frame.
@@ -288,44 +332,57 @@ module Images
       plan[:width] > widths_for(plan).first
     end
 
-    def generate(plan)
-      # What would be served at each width if WebP were not on the table: the
-      # same-format derivative when it is a win, the original otherwise. Also
-      # remembers a same-size file to measure WebP's distortion against, since
-      # `compare` needs both images at identical dimensions.
-      baseline = {}
+    # The widths an image is down-scaled to in its own format.
+    #
+    # An image that already fits the column has none, and its WebP is then
+    # measured against the original itself.
+    def resize_widths(plan)
+      return [] unless oversized?(plan)
 
-      # An image that already fits the column skips this entirely and keeps an
-      # empty baseline, which generate_webp reads as "measure against the
-      # original itself".
-      if oversized?(plan)
-        widths_for(plan).each do |width|
-          # No point emitting a variant that is larger than the original.
-          next if width > plan[:width]
+      # No point emitting a variant that is larger than the original.
+      widths_for(plan).select { |width| width <= plan[:width] }
+    end
 
-          name = derivative_name(plan[:rel], width)
-          target = File.join(cache_root, name)
+    # Everything an image needs at one width: the same-format derivative
+    # first, where the width has one, and then the WebP that is judged
+    # against that derivative.
+    def generate(rung)
+      plan = rung[:plan]
+      width = rung[:width]
 
-          unless fresh?(target, plan[:source])
-            FileUtils.mkdir_p(File.dirname(target))
-            next unless resize(plan[:source], target, width, plan[:ext])
-          end
+      baseline = generate_resized(rung) if resize_widths(plan).include?(width)
+      generate_webp(rung, baseline) if webp_widths(plan).include?(width)
+    end
 
-          # Re-encoding can make a file bigger — an indexed-palette PNG comes
-          # back as truecolour, a small JPEG comes back less aggressively
-          # compressed. Only reference a derivative that is an actual win. The
-          # rejected file stays in the cache so the work is not repeated.
-          accepted = File.size(target) < File.size(plan[:source])
-          plan[:derivatives] << { width: width, name: name } if accepted
+    # The same-format derivative of a rung.
+    #
+    # Returns what would be served at this width if WebP were not on the
+    # table: the derivative when it is a win, the original otherwise. The
+    # result also names a same-size file to measure WebP's distortion
+    # against, since `compare` needs both images at identical dimensions.
+    # Returns nil when the derivative could not be made.
+    def generate_resized(rung)
+      plan = rung[:plan]
+      width = rung[:width]
+      name = derivative_name(plan[:rel], width)
+      target = File.join(cache_root, name)
 
-          baseline[width] = {
-            reference: target,
-            bytes: File.size(accepted ? target : plan[:source]),
-          }
-        end
+      unless fresh?(target, plan[:source])
+        FileUtils.mkdir_p(File.dirname(target))
+        return nil unless resize(plan[:source], target, width, plan[:ext])
       end
 
-      generate_webp(plan, baseline)
+      # Re-encoding can make a file bigger — an indexed-palette PNG comes
+      # back as truecolour, a small JPEG comes back less aggressively
+      # compressed. Only reference a derivative that is an actual win. The
+      # rejected file stays in the cache so the work is not repeated.
+      accepted = File.size(target) < File.size(plan[:source])
+      rung[:derivative] = { width: width, name: name } if accepted
+
+      {
+        reference: target,
+        bytes: File.size(accepted ? target : plan[:source]),
+      }
     end
 
     # A WebP tier offered through <picture>, for every raster image rather
@@ -333,42 +390,38 @@ module Images
     # dimensions are independent problems: a photograph or a screenshot-heavy
     # meme is badly served by PNG at any width, and the size gate below is
     # what decides whether the conversion actually paid off.
-    def generate_webp(plan, baseline)
-      return if plan[:ext] == ".webp"
+    def generate_webp(rung, baseline)
+      plan = rung[:plan]
+      width = rung[:width]
+      name = derivative_name(plan[:rel], width).sub(/\.\w+\z/, ".webp")
+      target = File.join(cache_root, name)
 
-      wanted = webp_widths(plan)
-      accepted = wanted.filter_map do |width|
-        name = derivative_name(plan[:rel], width).sub(/\.\w+\z/, ".webp")
-        target = File.join(cache_root, name)
-
-        unless fresh?(target, plan[:source])
-          FileUtils.mkdir_p(File.dirname(target))
-          next unless encode_webp(plan[:source], target, width)
-        end
-
-        # At the original's own width there is no same-format derivative, so
-        # the original itself is both the size baseline and the reference —
-        # and it is already the right dimensions to compare against.
-        against = baseline[width] || { reference: plan[:source], bytes: File.size(plan[:source]) }
-
-        next unless File.size(target) < against[:bytes]
-        next unless File.exist?(against[:reference])
-        next unless cached_distortion_db(against[:reference], target) >= WEBP_MIN_PSNR
-
-        { width: width, name: name }
+      unless fresh?(target, plan[:source])
+        FileUtils.mkdir_p(File.dirname(target))
+        return unless encode_webp(plan[:source], target, width)
       end
 
-      # All or nothing. A partial ladder is worse than none: <source> wins over
-      # the <img> whenever the browser understands WebP, so if the small rung
-      # were missing a phone would be handed the large one instead of the
-      # correctly-sized PNG it would otherwise have picked.
-      plan[:webp] = accepted if accepted.size == wanted.size
+      # At the original's own width there is no same-format derivative, so
+      # the original itself is both the size baseline and the reference —
+      # and it is already the right dimensions to compare against.
+      against = baseline || { reference: plan[:source], bytes: File.size(plan[:source]) }
+
+      return unless File.size(target) < against[:bytes]
+      return unless File.exist?(against[:reference])
+      return unless cached_distortion_db(against[:reference], target) >= WEBP_MIN_PSNR
+
+      rung[:webp] = { width: width, name: name }
     end
 
+    # The widths an image gets a WebP at.
+    #
     # As the same-format ladder, plus the original's own width when it falls
     # short of the top rung — otherwise a <picture> would cap a retina display
-    # below the resolution the plain <img> fallback could have given it.
+    # below the resolution the plain <img> fallback could have given it. An
+    # image that is a WebP already has none.
     def webp_widths(plan)
+      return [] if plan[:ext] == ".webp"
+
       ladder = widths_for(plan)
       list = ladder.select { |width| width <= plan[:width] }
       list << plan[:width] if plan[:width] < ladder.last
@@ -383,9 +436,7 @@ module Images
       ok
     end
 
-    def cache_root
-      @cache_root ||= File.join(@site.source, CACHE_DIR, DERIVED_DIR)
-    end
+    attr_reader :cache_root
 
     def derivative_name(rel, width)
       dir = File.dirname(rel)
