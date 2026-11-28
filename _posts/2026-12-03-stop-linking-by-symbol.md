@@ -5,7 +5,7 @@ date: 2026-12-03 14:55 -0800
 excerpt_separator: <!--more-->
 ---
 
-I spent years thinking about process startup and how to make it faster. I defended [my PhD thesis]({{ site.baseurl }}/talks/#pub-dissertation) in 2025[^defense] for research on store-based systems and dynamic linking optimizations. I was continuously nagged by the idea that software systems, especially store-based ones such as [Nix](https://nixos.org/), are incredibly static and do not take advantage of the fact that most of the time, nothing changes.
+I spent years thinking about process startup and how to make it faster. I defended [my PhD thesis]({{ site.baseurl }}/talks#pub-dissertation) in 2025[^defense] for research on store-based systems and dynamic linking optimizations. I was continuously nagged by the idea that software systems, especially store-based ones such as [Nix](https://nixos.org/), are incredibly static and do not take advantage of the fact that most of the time, nothing changes.
 <!--more-->
 
 [^defense]: My defense is also recorded [on YouTube](https://www.youtube.com/watch?v=ZAN2Z4_PG1E) in all its glory.
