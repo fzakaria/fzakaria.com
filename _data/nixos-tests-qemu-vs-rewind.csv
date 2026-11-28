@@ -1,0 +1,51 @@
+# NixOS tests from nixpkgs, each built as written (QEMU) and with
+# `rewind.fromNodes` set (Rewind VM), from the tree
+# KiaraGrouwstra/nixpkgs@f766cc24a5d8 on a Ryzen 7 7840U, one build at a time.
+#
+# builds: how many builds the row is the median of.
+# wall_seconds: the whole test derivation, with every input already built.
+# script_seconds: what the test driver reports for the test script. Inside
+# Rewind VM that is virtual time.
+test,mode,builds,wall_seconds,script_seconds
+atd,qemu,3,101.52,100.00
+atd,rewind,3,5.00,91.09
+caddy,qemu,3,23.42,22.50
+caddy,rewind,3,7.47,2.67
+chrony,qemu,3,18.28,16.62
+chrony,rewind,3,6.27,1.43
+docker,qemu,3,29.77,28.77
+docker,rewind,3,7.29,10.39
+fail2ban,qemu,3,28.19,27.16
+fail2ban,rewind,3,8.48,10.55
+firewall,qemu,3,20.53,18.66
+firewall,rewind,3,7.31,7.49
+haproxy,qemu,3,24.88,22.87
+haproxy,rewind,3,9.10,5.32
+knot,qemu,3,11.74,10.64
+knot,rewind,3,7.79,0.46
+kvrocks,qemu,3,24.39,22.44
+kvrocks,rewind,3,9.99,6.22
+memcached,qemu,3,9.88,9.08
+memcached,rewind,3,5.50,1.09
+nsd,qemu,3,12.66,11.27
+nsd,rewind,3,7.41,0.39
+ntfy-sh,qemu,3,17.05,16.29
+ntfy-sh,rewind,3,5.74,1.09
+openssh,qemu,3,92.37,90.04
+openssh,rewind,3,33.38,41.45
+redis,qemu,3,12.17,9.47
+redis,rewind,3,5.71,1.10
+samba,qemu,3,33.88,32.99
+samba,rewind,3,7.04,2.23
+smokeping,qemu,3,15.25,13.33
+smokeping,rewind,3,7.07,1.96
+systemd-timesyncd,qemu,3,17.47,15.05
+systemd-timesyncd,rewind,3,5.40,1.09
+unbound,qemu,3,47.04,46.03
+unbound,rewind,3,11.01,2.67
+uptime-kuma,qemu,3,16.91,15.65
+uptime-kuma,rewind,3,13.52,3.12
+vsftpd,qemu,3,12.31,11.20
+vsftpd,rewind,3,6.96,0.20
+zookeeper,qemu,3,27.66,26.89
+zookeeper,rewind,3,15.25,5.13
