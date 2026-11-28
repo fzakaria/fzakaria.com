@@ -291,11 +291,13 @@ After multiple sequential feature turns, however, the overhead diminishes:
 Haiku finished the LLVM IR session 30 seconds faster than the
 Rust one (`174s` vs. `205s`) as the cherry on top.
 
-Maybe the downside is not as significant as it initially appears.
+Maybe the downside is not as significant as it initially appears, _at least for writing code_.
 
 There is something here that I will continue to ponder. Just because LLMs are approaching super-intelligence does not preclude them
-from benefiting from simpler representations like SSA. 
+from benefiting from simpler representations like SSA.  The [Dunning-Kruger effect](https://en.wikipedia.org/wiki/Dunning%E2%80%93Kruger_effect) is strong for me, so I am usually emboldened to question basic principles and assumptions that others might take for granted.
 
 Another analogy I draw from is how CPUs are able to do incredibly complex computations efficiently by breaking them down into simpler, well-defined micro-operations. We can think of SSA as providing a similar kind of simplification for LLMs when reasoning about code.
 
-Be nice to our clankers. Keep it SSA, stupid.
+My goal is to author the next project purely in LLVM IR and see where it takes me.
+
+In the meantime, be nice to our clankers. Keep it SSA, stupid.
