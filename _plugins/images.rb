@@ -222,6 +222,7 @@ module Images
         width: width,
         height: height,
         ext: File.extname(source).downcase,
+        animated: Dimensions.animated?(source),
         rel: src.sub(%r{\A/assets/images/}, ""),
         derivatives: [],
         webp: [],
@@ -245,7 +246,7 @@ module Images
     # --- Pass two: generate the derivatives ---------------------------------
 
     def build_derivatives
-      wanted = @plans.values.compact.select { |plan| RESIZABLE.include?(plan[:ext]) }
+      wanted = @plans.values.compact.select { |plan| resizable?(plan) }
       return if wanted.empty?
 
       if tool.nil?
@@ -266,6 +267,16 @@ module Images
       # of one image stay in order, since the WebP tier of a width is
       # measured against the resized file of the same width.
       WorkPool.each(wanted) { |plan| generate(plan) }
+    end
+
+    # A raster format ImageMagick can re-encode, and a single frame.
+    #
+    # An animated WebP is served as the author made it. Down-scaling one means
+    # redrawing every frame onto the full canvas first, which the command in
+    # `resize` does not do: ImageMagick failed partway through the frames, and
+    # every build warned that the file could not be resized.
+    def resizable?(plan)
+      RESIZABLE.include?(plan[:ext]) && !plan[:animated]
     end
 
     # Wider than it can ever be displayed at, so a down-scaled derivative in
@@ -644,6 +655,28 @@ module Images
       end
     rescue StandardError
       nil
+    end
+
+    # Where the flags of a WebP in the extended format sit, and the bit among
+    # them that says the file holds animation frames. The extended format is
+    # the only one of the three that can: a file that opens with a "VP8 " or
+    # "VP8L" chunk is one still image.
+    WEBP_FLAGS_OFFSET = 20
+    WEBP_ANIMATION_FLAG = 0x02
+
+    # Whether the file is an animated WebP. An animated GIF is not asked
+    # about, because the plugin never resizes a GIF.
+    def animated?(path)
+      File.open(path, "rb") do |io|
+        head = io.read(WEBP_FLAGS_OFFSET + 1)
+        return false if head.nil? || head.bytesize <= WEBP_FLAGS_OFFSET
+        return false unless head[0, 4] == "RIFF".b && head[8, 4] == "WEBP".b
+        return false unless head[12, 4] == "VP8X".b
+
+        (head.getbyte(WEBP_FLAGS_OFFSET) & WEBP_ANIMATION_FLAG) != 0
+      end
+    rescue StandardError
+      false
     end
 
     def png(head)
