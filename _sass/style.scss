@@ -79,6 +79,38 @@
   src: url("/assets/fonts/JetBrainsMono-Regular.woff2") format("woff2");
 }
 
+// The bold and italic of the mono face, as real files. With only the Regular
+// loaded, a browser asked for weight 600 or for italic fakes one by smearing
+// or slanting the Regular's outlines. Tufte CSS ships separate files for the
+// same reason and calls it typographic best practice:
+// https://edwardtufte.github.io/tufte-css/#fundamentals--text
+//
+// Both are the complete faces from the same upstream release as the Regular,
+// for the same reason: a box-drawing character inside a comment or a bold run
+// has to come from JetBrains Mono too, or the diagram tears. Neither is
+// preloaded, so a page fetches one only when it sets mono in that style -- the
+// SemiBold for a footnote number, an h4 or a diff header, the Italic for a
+// comment in a listing. Every face shares one advance width, so the swap from
+// the faked style to the real one moves nothing.
+//
+// The SemiBold claims 600 through 700 so that `strong` inside code is drawn
+// with the SemiBold as it stands instead of being smeared up to a faked 700.
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/JetBrainsMono-Italic.woff2") format("woff2");
+}
+
 // The face <math> is drawn in; see _plugins/mathml.rb. A math font has to
 // carry an OpenType MATH table, which is what lets the browser enlarge a
 // display-style sum and stretch a bracket around a fraction. The generic
