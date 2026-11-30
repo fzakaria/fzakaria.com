@@ -78,6 +78,9 @@ module Typography
   ANCHOR_NAME = "--sn-anchor-"
   NOTE_NAME = "--sn-note-"
 
+  # What separates a note's number from the first word of its body.
+  NUMBER_GAP = "&nbsp;"
+
   # One change to the page: the text from `start` up to `finish` gives way to
   # `text`. An insertion has `start == finish`.
   Edit = Struct.new(:start, :finish, :text)
@@ -351,9 +354,13 @@ module Typography
   # A note as a block of its own. Its number links back to the reference and
   # leads the first paragraph of the body, or stands alone above a body that
   # opens with something else, such as a listing.
+  #
+  # The number is joined to the body's first word by a no-break space. A line
+  # may break at an ordinary space, and a note that is nothing but a long URL
+  # took that break, which left the number alone on a line above the URL.
   def note(item, body, style)
     number = %(<a class="sn-num" href="#fnref:#{item.id}" role="doc-backlink">#{item.label}</a>)
-    numbered = body.sub(FIRST_PARAGRAPH) { |open| "#{open}#{number} " }
+    numbered = body.sub(FIRST_PARAGRAPH) { |open| "#{open}#{number}#{NUMBER_GAP}" }
     numbered = "<p>#{number}</p>#{body}" if numbered == body
 
     %(<aside class="sidenote" id="fn:#{item.id}" role="doc-footnote" style="#{style}">#{numbered}</aside>)

@@ -83,6 +83,20 @@ class TypographySidenotesTest < Minitest::Test
     assert_match(%r{<a class="sn-num" href="#fnref:n" role="doc-backlink">1</a>}, html)
   end
 
+  # The note's number is joined to the first word of the body by a no-break
+  # space. With an ordinary space, a note that is nothing but a long URL broke
+  # at that space and left the number alone on a line above the URL. Checked
+  # by the entity sitting between the number and the first word.
+  def test_number_is_bound_to_the_first_word
+    html = render(<<~MD)
+      Text.[^n]
+
+      [^n]: Body.
+    MD
+
+    assert_match(%r{role="doc-backlink">1</a>&nbsp;Body\.}, html)
+  end
+
   # A note referenced twice is planted once, after the first reference; the
   # second reference is a marker only. Checked by counting notes and markers.
   def test_repeated_reference_plants_one_note
