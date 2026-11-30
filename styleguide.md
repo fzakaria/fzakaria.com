@@ -59,11 +59,20 @@ behaves when it has to wrap at the end of a line.
 
 {: .aside}
 This is an author-written aside. Write it as any block followed by
-`{: .aside}`, and place it just _before_ the paragraph it belongs beside — a
-float aligns with the point where it appears in the source.
+`{: .aside}`, and place it just _before_ the block it belongs beside: the
+aside is pinned level with the top of that block.
 
-Footnotes become margin notes automatically.[^second] On a screen too narrow
-for a margin, both kinds fold back into the text column as indented asides.
+Footnotes become margin notes automatically.[^second] Each one is planted
+after the paragraph that references it and pinned beside its reference, so
+the sentence around the reference stays whole. A note that would run into the
+one above it moves down instead.[^block] On a screen too narrow for a margin,
+both kinds fold back into the text column as indented blocks.
+
+The margin layout comes from
+[Tufte CSS](https://edwardtufte.github.io/tufte-css/#sidenotes). The markup
+differs: Tufte CSS writes a note inside the sentence it annotates, and
+[Kana's critique of that](https://kyo.iroiro.party/en/posts/why-not-tufte-css/)
+is why a note here is a block after its paragraph.
 
 ## Alerts
 
@@ -393,3 +402,8 @@ That is everything.
 
 [^styleguide]: A footnote is lifted into the margin at build time by `_plugins/typography.rb`.
 [^second]: A second note, to check that two in a row stack correctly rather than overlapping.
+[^block]: A note is a block of its own, so it can hold more than a sentence:
+
+    ```sh
+    readelf -d libfoo.so
+    ```

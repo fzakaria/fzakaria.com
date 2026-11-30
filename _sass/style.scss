@@ -311,7 +311,7 @@ body {
 }
 
 // Everything that holds prose is capped at the measure and offset by the
-// gutter; floated sidenotes reach past it into the margin column.
+// gutter; sidenotes are set past it, in the margin column.
 .column {
   max-width: var(--measure);
   margin-left: var(--gutter);
@@ -1175,14 +1175,33 @@ iframe[src*="vimeo"] {
 // Two ways into the right margin:
 //
 //   [^1]  a footnote, lifted out of the endnote list at build time by
-//         _plugins/typography.rb and planted beside the sentence that
-//         raised it;
+//         _plugins/typography.rb and planted after the block that
+//         references it;
 //
 //   {: .aside}  written deliberately, on any block, to push a short remark
-//               into the margin. Place it just *before* the paragraph it
-//               belongs beside — a float aligns with where it appears.
+//               into the margin. Place it just *before* the block it belongs
+//               beside.
 //
-// Both fold back into the text column when the margin disappears.
+// The margin layout comes from Tufte CSS:
+// https://edwardtufte.github.io/tufte-css/#sidenotes
+// The markup differs. Tufte CSS writes a note inside the sentence it annotates,
+// and this site did too. A note written there is selected and copied along
+// with the sentence, is read out in the middle of the sentence by a reader
+// mode or a text browser, and on a phone cuts the sentence in two. The case
+// against the inline note, and the sibling block used here in its place, are
+// from https://kyo.iroiro.party/en/posts/why-not-tufte-css/
+//
+// A note that is no longer inside its sentence cannot be floated beside that
+// sentence, so on a wide screen each note is pinned with CSS anchor
+// positioning. The plugin writes three things into each note's style
+// attribute:
+//
+//   --sn-anchor  the anchor on the note's reference, or for an aside on the
+//                block after the aside;
+//   anchor-name  a name for the note's own box;
+//   --sn-prev    the name of the box of the margin note before this one.
+//
+// Both kinds fold back into the text column when the margin disappears.
 
 .sn-ref {
   font-family: var(--mono);
@@ -1191,45 +1210,48 @@ iframe[src*="vimeo"] {
   line-height: 0;
   vertical-align: super;
   color: var(--accent);
-  text-decoration: none;
   padding-inline: 0.08em;
 
-  &:hover {
-    color: var(--accent);
-    text-decoration: underline;
+  // The reference links to its note. The link looks like the number did
+  // before it was one: no underline until hovered.
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+    }
   }
 }
 
-.sidenote {
-  display: block;
-  float: right;
-  clear: right;
-  width: var(--margin-col);
-  margin-right: calc((var(--gap) + var(--margin-col)) * -1);
-  margin-top: 0.3rem;
-  margin-bottom: 0.9rem;
+// What a footnote and an author-written aside share at every width. The
+// .prose in the selector is for specificity: the rhythm rules for nested
+// containers would otherwise hand a note the top margin of body copy.
+.prose .sidenote,
+.prose .aside {
+  // How far below the top of its anchor a pinned note starts, which sets the
+  // note's rule level with the top of the line holding the reference.
+  --sn-drop: 0.4rem;
+
+  // The air between one margin note and the next.
+  --sn-gap: 0.9rem;
+
   @extend %note-voice;
+  font-style: normal;
   text-align: left;
-  position: relative;
-  padding-top: 0.35rem;
-  border-top: 1px solid var(--rule);
   // Citation URLs are long and unbreakable; let them break rather than bleed
   // out of the margin column.
   overflow-wrap: anywhere;
 
-  .sn-num {
-    font-family: var(--mono);
-    font-size: 0.72em;
-    font-weight: 600;
-    color: var(--accent);
-    margin-right: 0.35em;
+  > * + * {
+    margin-top: 0.5rem;
   }
 
-  // Note bodies arrive as spans, not paragraphs — a block element inside the
-  // host <p> would break the document. See _plugins/typography.rb.
-  .sn-p + .sn-p {
-    display: block;
-    margin-top: 0.5rem;
+  // A note holds real paragraphs and lists now, and those would take the
+  // leading of body copy from .prose.
+  :is(p, ul, ol, dl) {
+    line-height: inherit;
   }
 
   :not(pre) > code {
@@ -1239,52 +1261,83 @@ iframe[src*="vimeo"] {
   a {
     text-decoration-thickness: 1px;
   }
+
+  // The note's number, which links back to the reference.
+  .sn-num {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
 }
 
-// An author-written margin note. Specificity beats the .prose owl so it does
-// not pick up the full --step of top margin.
+// In the margin, for a browser without anchor positioning: a float. A float
+// starts level with the place it appears in the source, which for an aside is
+// the block it was written before, and for a footnote is the block after the
+// one that references it. That is one block lower than the reference, and
+// still in the margin.
+.prose .sidenote,
 .prose .aside {
   float: right;
   clear: right;
   width: var(--margin-col);
-  margin: 0.3rem calc((var(--gap) + var(--margin-col)) * -1) 0.9rem 0;
+  margin: 0.3rem calc((var(--gap) + var(--margin-col)) * -1) var(--sn-gap) 0;
   padding: 0.35rem 0 0;
   border: 0;
   border-top: 1px solid var(--rule);
-  @extend %note-voice;
-  font-style: normal;
-  overflow-wrap: anywhere;
+}
 
-  > * + * {
-    margin-top: 0.5rem;
-  }
+// In the margin, pinned. Each note starts level with its anchor, or just
+// below the note before it when the two would overlap, whichever is lower.
+//
+// The second argument of the --sn-prev anchor() is what the first note on a
+// page gets, having no note before it: a position above the top of the
+// column, which can never be the lower of the two.
+//
+// An aside with nothing after it has no --sn-anchor. The var() then fails,
+// the whole declaration is thrown out and `top` falls back to auto, which
+// leaves the aside where the author wrote it.
+@media (min-width: $wide) {
+  @supports (anchor-name: --sn) {
+    // The box every note's `left` is measured from.
+    .prose {
+      position: relative;
+    }
 
-  :not(pre) > code {
-    font-size: 0.86em;
+    .prose .sidenote,
+    .prose .aside {
+      position: absolute;
+      float: none;
+      left: calc(100% + var(--gap));
+      top: max(
+        calc(anchor(var(--sn-anchor) top) + var(--sn-drop)),
+        calc(anchor(var(--sn-prev, --sn-none) bottom, -100%) + var(--sn-gap))
+      );
+      margin: 0;
+    }
   }
 }
 
-// Below the breakpoint the margin column is gone, so notes become quiet
-// indented asides directly under the paragraph that references them.
+// Below the breakpoint the margin column is gone, so a note becomes a quiet
+// indented block: a footnote under the block that references it, an aside
+// above the block it was written before. The reference keeps its number,
+// which is what ties it to a note that is now a paragraph away.
 @media (max-width: $wide) {
-  .sidenote,
+  .prose .sidenote,
   .prose .aside {
+    position: static;
     float: none;
     width: auto;
-    margin-right: 0;
-    margin-block: 0.85rem;
+    margin: 0.85rem 0 0;
     padding: 0.55rem 0 0.55rem 0.9rem;
     border-top: 0;
     border-left: 2px solid var(--accent);
     background: var(--accent-wash);
-  }
-
-  // The note is now a block interrupting its own paragraph, so a second
-  // reference in the same paragraph would be stranded on a line of its own.
-  // Drop the superscript: the note sits at the reference point already and
-  // still carries its number.
-  .sn-ref {
-    display: none;
   }
 }
 
@@ -2084,8 +2137,9 @@ blockquote.alert {
     content: none;
   }
 
-  .sidenote,
+  .prose .sidenote,
   .prose .aside {
+    position: static;
     float: none;
     width: auto;
     margin-right: 0;
