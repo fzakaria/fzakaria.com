@@ -967,6 +967,18 @@ table {
   }
 }
 
+// --- Note voice ------------------------------------------------------------
+// Small muted serif for text that annotates the prose without being part of
+// the argument: sidenotes, author asides and figure captions. Tufte sets a
+// caption as a margin note for the same reason, so the three share one voice
+// here: https://edwardtufte.github.io/tufte-css/#figures
+
+%note-voice {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
 // --- Figures and media -----------------------------------------------------
 
 img,
@@ -1013,6 +1025,17 @@ svg {
 
 .prose a img {
   border-color: var(--rule-strong);
+}
+
+// A caption sits under its figure in the note voice. Without this rule a
+// <figcaption> was set like a paragraph of body copy, and read as the next
+// sentence of the post. Centred because every figure is: an image, a Graphviz
+// graph and a chart all carry an auto inline margin.
+.prose figcaption {
+  @extend %note-voice;
+  margin-top: 0.5rem;
+  text-align: center;
+  text-wrap: balance;
 }
 
 // An inline <svg> figure -- a ```graphviz or ```plotnine fence, or an <svg>
@@ -1185,9 +1208,7 @@ iframe[src*="vimeo"] {
   margin-right: calc((var(--gap) + var(--margin-col)) * -1);
   margin-top: 0.3rem;
   margin-bottom: 0.9rem;
-  font-size: 0.76rem;
-  line-height: 1.5;
-  color: var(--ink-muted);
+  @extend %note-voice;
   text-align: left;
   position: relative;
   padding-top: 0.35rem;
@@ -1230,10 +1251,8 @@ iframe[src*="vimeo"] {
   padding: 0.35rem 0 0;
   border: 0;
   border-top: 1px solid var(--rule);
-  font-size: 0.76rem;
+  @extend %note-voice;
   font-style: normal;
-  line-height: 1.5;
-  color: var(--ink-muted);
   overflow-wrap: anywhere;
 
   > * + * {
