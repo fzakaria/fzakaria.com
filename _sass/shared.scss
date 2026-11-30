@@ -8,6 +8,17 @@
 // and a right margin column, below it the page is one honest column.
 $wide: 67.5625rem;
 
+// Everything below the breakpoint, as the exact complement of
+// `@media (min-width: $wide)`. Written as a negation because a max-width query
+// includes the width it names: `max-width: $wide` and `min-width: $wide` both
+// match a viewport exactly $wide across, and that one width got the wide
+// layout's gutter and margin with the narrow layout's notes and section marks.
+@mixin narrow {
+  @media not all and (min-width: $wide) {
+    @content;
+  }
+}
+
 // Small uppercase mono for structural chrome: dates, labels, nav, captions.
 // base.css extends it through its %chrome placeholder; readership.css, which
 // is compiled on its own and cannot extend a placeholder in base.css, includes

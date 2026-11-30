@@ -556,7 +556,7 @@ body {
     }
   }
 
-  @media (max-width: $wide) {
+  @include narrow {
     // No gutter to hang in, so it sits inline ahead of the heading instead of
     // disappearing — a section is just as worth linking to from a phone.
     .hanchor {
@@ -1327,7 +1327,7 @@ iframe[src*="vimeo"] {
 // indented block: a footnote under the block that references it, an aside
 // above the block it was written before. The reference keeps its number,
 // which is what ties it to a note that is now a paragraph away.
-@media (max-width: $wide) {
+@include narrow {
   .prose .sidenote,
   .prose .aside {
     position: static;
@@ -1921,7 +1921,7 @@ blockquote.alert {
 }
 
 // Narrow: the float is dropped and the card moves below the article list.
-@media (max-width: $wide) {
+@include narrow {
   // Out of the margin and out of sight, so the masthead grows a way back to it.
   .masthead__about {
     display: inline-block;
