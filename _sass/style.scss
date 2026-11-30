@@ -1383,7 +1383,9 @@ iframe[src*="vimeo"] {
     // that size it came out under 13px on a phone.
     font-size: 0.85rem;
     margin: 0.85rem 0 0;
-    padding: 0.55rem 0 0.55rem 0.9rem;
+    // Padded on the right as well as the left: the note is a tinted box here,
+    // and a full line of text or a listing inside it ran to the box's edge.
+    padding: 0.55rem 0.9rem;
     border-top: 0;
     border-left: 2px solid var(--accent);
     background: var(--accent-wash);
