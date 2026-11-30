@@ -718,6 +718,12 @@ samp {
   color: var(--ink);
   white-space: break-spaces;
   word-break: break-word;
+  // A chip that wraps is by default one box cut at the line end, which leaves
+  // the first half open on its right and the second half open on its left.
+  // Cloning draws each half as a whole chip, with its own border, corners and
+  // padding. Chrome before 130 and Safari want the prefixed spelling.
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 a :not(pre) > code,
