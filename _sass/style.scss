@@ -1285,6 +1285,21 @@ iframe[src*="vimeo"] {
   }
 }
 
+// A reference and a note's number are a few pixels of superscript: 7 by 16 on
+// a phone, which is hard to hit with a thumb. On a touch screen each grows a
+// pad that a tap can land on. The negative margin takes back the room the
+// pad would claim on the line, and an inline box's vertical padding never
+// moves its line, so the text is laid out exactly as it was without the pad.
+@media (pointer: coarse) {
+  .sn-ref a,
+  .prose .sidenote .sn-num {
+    --tap-pad: 0.55rem;
+
+    padding: var(--tap-pad);
+    margin: calc(var(--tap-pad) * -1);
+  }
+}
+
 // In the margin, for a browser without anchor positioning: a float. A float
 // starts level with the place it appears in the source, which for an aside is
 // the block it was written before, and for a footnote is the block after the
@@ -1363,6 +1378,10 @@ iframe[src*="vimeo"] {
     position: static;
     float: none;
     width: auto;
+    // The note voice is sized for the margin, where a note is a glance to one
+    // side. In the column a note is read in line with the body copy, and at
+    // that size it came out under 13px on a phone.
+    font-size: 0.85rem;
     margin: 0.85rem 0 0;
     padding: 0.55rem 0 0.55rem 0.9rem;
     border-top: 0;
