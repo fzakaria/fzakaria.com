@@ -153,16 +153,18 @@ class TypographySidenotesTest < Minitest::Test
     assert_match(%r{</table></div>\s*<aside class="sidenote"}, html)
   end
 
-  # A note referenced inside a blockquote stays inside the quote, after the
-  # quoted paragraph. Checked by the note sitting before the quote closes.
-  def test_note_in_a_blockquote_follows_its_paragraph
+  # A note referenced inside a blockquote is planted after the quote, since
+  # the note is the author's and not part of the words quoted. Checked by the
+  # note following the quote's closing tag and not appearing inside the quote.
+  def test_note_in_a_blockquote_follows_the_quote
     html = render(<<~MD)
       > quoted[^n]
 
       [^n]: Body.
     MD
 
-    assert_match(%r{<blockquote>\s*<p>quoted<sup.*?</sup></p>\s*<aside.*</aside>\s*</blockquote>}m, html)
+    assert_match(%r{</blockquote>\s*<aside class="sidenote"}, html)
+    refute_match(%r{<aside.*</blockquote>}m, html)
   end
 
   # A note referenced in a heading is planted after the heading. Checked by

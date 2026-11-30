@@ -65,8 +65,10 @@ module Typography
   # A note referenced inside one of these is planted after the outermost one
   # instead. A list item is a positioned box, for its marker, and a note
   # inside a positioned box cannot be stacked against the notes outside it; a
-  # note inside a table would become part of the table's own layout.
-  NOTE_HOISTS = %w[ul ol dl table].freeze
+  # note inside a table would become part of the table's own layout. A note
+  # inside a blockquote would be drawn within the quote's rule on a phone, as
+  # though the note were part of the words quoted.
+  NOTE_HOISTS = %w[ul ol dl table blockquote].freeze
 
   # The walk outwards from a reference ends at the first of these.
   PAGE_ROOTS = %w[article main body].freeze
@@ -246,8 +248,9 @@ module Typography
   end
 
   # Where a note belongs, given the offset just past its reference: after the
-  # outermost list or table holding the reference, or failing one, after the
-  # innermost paragraph or heading. Nil if the reference is in neither.
+  # outermost list, table or blockquote holding the reference, or failing one,
+  # after the innermost paragraph or heading. Nil if the reference is in
+  # neither.
   def note_position(page, from)
     host = nil
     hoist = nil
