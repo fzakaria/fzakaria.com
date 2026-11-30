@@ -460,6 +460,9 @@ body {
 // --- Prose -----------------------------------------------------------------
 
 .prose {
+  // How close the first block of a section sits to the section's heading.
+  --under-heading: 0.55rem;
+
   > * + * {
     margin-top: var(--step);
   }
@@ -503,7 +506,7 @@ body {
   // replaces the usual negative-margin trick, which only works when the next
   // element is a direct child carrying the full --step.
   :is(h1, h2, h3, h4, h5, h6) + :not(h1, h2, h3, h4, h5, h6) {
-    margin-top: 0.55rem;
+    margin-top: var(--under-heading);
   }
 
   // A heading straight after another heading is a subsection, not a new
@@ -1320,6 +1323,27 @@ iframe[src*="vimeo"] {
       );
       margin: 0;
     }
+  }
+}
+
+// A margin note is out of the column on a wide screen, so the block after one
+// is spaced as though the note were not there. One rule looks at what a block
+// follows and would be fooled: the rule that tucks the first block of a section
+// under its heading. A note between the two -- an aside written first in a
+// section, or the note of a footnote referenced in the heading -- left that
+// block a full paragraph gap below its heading. The second selector covers two
+// notes in a row.
+@media (min-width: $wide) {
+  .prose
+    :is(h1, h2, h3, h4, h5, h6)
+    + :is(.sidenote, .aside)
+    + :not(h1, h2, h3, h4, h5, h6, .sidenote, .aside),
+  .prose
+    :is(h1, h2, h3, h4, h5, h6)
+    + :is(.sidenote, .aside)
+    + :is(.sidenote, .aside)
+    + :not(h1, h2, h3, h4, h5, h6, .sidenote, .aside) {
+    margin-top: var(--under-heading);
   }
 }
 
