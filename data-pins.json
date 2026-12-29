@@ -2,56 +2,56 @@
  "baseUrl": "https://github.com/fzakaria/fzakaria.com/releases/download",
  "files": {
   "ga4_country_day.parquet": {
-   "narHash": "sha256-4mpL34euIlMGd3BYCQrPG46BwJRQfJEXg2fxDYvhG5A=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-SeL16ybh++eW2DsC5s/2XoAf288skFpufxOS7S6aRks=",
+   "tag": "readership-20261229"
   },
   "ga4_events_day.parquet": {
-   "narHash": "sha256-y7Qb4+TW+eq8/iwkUmkJbeg4pQrzlaLKsr49ZmvX6tI=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-4jjgEnQVZv6e948hSOzpAIWjoI0cpB73o8o60amizMM=",
+   "tag": "readership-20261229"
   },
   "ga4_landing_source_day.parquet": {
-   "narHash": "sha256-PjhrkjpRVNF4ROEVp/jBOw+ZrXDFyaQjzYAPvED++F4=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-iohjrjbQFQJ745hjDkUCa4OA7RuJq/bngbenbuSeeVo=",
+   "tag": "readership-20261229"
   },
   "ga4_page_day.parquet": {
-   "narHash": "sha256-DSr67SCvUlmVhLU+7FcUVGopCdx7yhC1OAkGSpr/8rA=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-O30KrqGd0nvUKsnUowH//jilyfzN0Or1mTVe/XBWa5c=",
+   "tag": "readership-20261229"
   },
   "ga4_platform_day.parquet": {
-   "narHash": "sha256-qD+mxsRvUz0SumaxcmbJ1BiIxSOhVvYdxEu/2sC7epI=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-aoxqb7Vj7KYmdAK+mjw07YLuH4w/khYMRhFpzs7JwMo=",
+   "tag": "readership-20261229"
   },
   "ga4_property.parquet": {
    "narHash": "sha256-uw4GNMOlQQZF1gaOTwKSkz6av0+3Ec7EnsLBoIxr2W8=",
    "tag": "readership-20260914"
   },
   "ga4_weekday_hour.parquet": {
-   "narHash": "sha256-FtqAyU2cNrDsLen1s8bXoIGJ8eEHd5nzJKyTx8k+sWI=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-PD5N2FJtHkov+XmQoTcyPmFFsyh2CczHxDw7c40V3eo=",
+   "tag": "readership-20261229"
   },
   "ga4_weekday_hour_source.parquet": {
-   "narHash": "sha256-TwLvKfhGOBNvlzXbYkC9M0mCrq8IjUVdIL5o0INcr5I=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-S5IEvrr0A3wq2jESi0fGHvty1jecLIdeu9emGw7uZeE=",
+   "tag": "readership-20261229"
   },
   "gsc_day.parquet": {
-   "narHash": "sha256-mOI1mZGY0iLPCGTkKkcOf5niFiRoD6sjY/X6hA2aKT4=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-wSrADFCgwJRIPMnFheqDVsiKY/QdGW9jI2u/IRNtrQw=",
+   "tag": "readership-20261229"
   },
   "gsc_page_day.parquet": {
-   "narHash": "sha256-Aox7YzDlnCkZ1eHbSNUSDM6Xsv5hlRxBeI0M/08FgrQ=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-hSIFCRICvPAsFw5sFvxQbMiOqa53aNpCFdEaVJdxdRM=",
+   "tag": "readership-20261229"
   },
   "gsc_page_query_day.parquet": {
-   "narHash": "sha256-YY0nE60gUAw38yWv8HfESBEB0yf5dDwS9HHYNMv9wEY=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-WsIobHtfw1411WKtK9xrjQ5d8TOK8ECchXwiaRND12Q=",
+   "tag": "readership-20261229"
   },
   "hn_ranks.parquet": {
-   "narHash": "sha256-yhggug6KAjbTH4mGtxIW51sR69oFSE6zBQwx1mUSHqY=",
-   "tag": "readership-20261216"
+   "narHash": "sha256-pF/SYZv0MqKi8ovWWYBLJxNiVG7NoRnqzyGHehSB41M=",
+   "tag": "readership-20261229"
   },
   "hn_submissions.parquet": {
-   "narHash": "sha256-cs9hCf9HwodF3GnGmHCADXYn5/WpThlahQu62+VkPqk=",
-   "tag": "readership-20261224"
+   "narHash": "sha256-uUg90KYg4dIXgox+pi/aDZ5rlYWAef+m9rxExWyKLbk=",
+   "tag": "readership-20261229"
   },
   "lobsters_submissions.parquet": {
    "narHash": "sha256-6VKPypvwucXZWCAtF5ZWamL3TvbeZ8WvvlAWXH/3rCA=",
@@ -62,10 +62,10 @@
    "tag": "readership-20261218"
   },
   "summary.json": {
-   "narHash": "sha256-c5v3GWor6ZVpqrgqCj0ClzjJWEo4+qBCwGvcLGYj1L4=",
-   "tag": "readership-20261228"
+   "narHash": "sha256-2i2wJ//uyyjCZSNAHsv3TGKNXN/CPsTpUNIFER4aZsY=",
+   "tag": "readership-20261229"
   }
  },
- "generatedAt": "2026-12-28T20:54:16+00:00",
+ "generatedAt": "2026-12-29T18:10:21+00:00",
  "version": 1
 }
