@@ -178,4 +178,6 @@ Eight days after Blood's launch, the ecosystem was already thriving with 27,677 
 Products, libraries and now languages must be willing to break and evolve continuously. I see this as an exciting opportunity for rapid innovation.
 Users will be expected to adapt continuously, leveraging AI and automation to keep up with the rapid pace of change.
 
+What is the end-state for programming languages in this new paradigm? I'm not sure but for now be open to continuous change and evolution.
+
 Break or die.
